@@ -8,6 +8,7 @@ import {
   ArrowRight,
   ShoppingBag,
   Utensils,
+  NotebookPen,
 } from 'lucide-react'
 
 function formatPrice(price) {
@@ -176,12 +177,57 @@ export default function Keranjang() {
                         </span>
 
                         <h3 className="mt-1 font-extrabold text-slate-900">
-                          {item.name}
+                          {item.menuId ? (
+                            <Link
+                              to={`/menu/${item.menuId}`}
+                              className="transition hover:text-[#CC0000]"
+                            >
+                              {item.name}
+                            </Link>
+                          ) : (
+                            item.name
+                          )}
                         </h3>
 
                         <p className="mt-1 text-xs text-slate-500">
                           {item.canteen}
                         </p>
+
+                        {/* DETAIL CUSTOM ORDER */}
+                        {item.customOrder && (
+                          <div className="mt-2.5 space-y-1.5 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
+                            {item.customOrder.variant && (
+                              <p>
+                                <span className="font-semibold text-slate-700">
+                                  {item.customOrder.variantLabel || 'Pilihan'}:
+                                </span>{' '}
+                                {item.customOrder.variant}
+                              </p>
+                            )}
+
+                            {Array.isArray(item.customOrder.extras) &&
+                              item.customOrder.extras.length > 0 && (
+                                <p>
+                                  <span className="font-semibold text-slate-700">
+                                    Tambahan:
+                                  </span>{' '}
+                                  {item.customOrder.extras
+                                    .map((extra) => extra.label)
+                                    .join(', ')}
+                                </p>
+                              )}
+
+                            {item.customOrder.note && (
+                              <p className="flex items-start gap-1.5 text-slate-500">
+                                <NotebookPen
+                                  size={13}
+                                  className="mt-0.5 shrink-0 text-[#CC0000]"
+                                />
+                                <span>{item.customOrder.note}</span>
+                              </p>
+                            )}
+                          </div>
+                        )}
 
                         <p className="mt-2 font-bold text-[#CC0000]">
                           {formatPrice(item.price)}

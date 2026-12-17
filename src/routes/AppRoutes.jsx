@@ -5,6 +5,7 @@ import MainLayout from '../layouts/MainLayout'
 import Beranda from '../pages/pembeli/Beranda'
 import DaftarKantin from '../pages/pembeli/DaftarKantin'
 import DetailKantin from '../pages/pembeli/DetailKantin'
+import DetailMenu from '../pages/pembeli/DetailMenu'
 import Keranjang from '../pages/pembeli/Keranjang'
 import Checkout from '../pages/pembeli/Checkout'
 import RiwayatPesanan from '../pages/pembeli/RiwayatPesanan'
@@ -42,6 +43,7 @@ export default function AppRoutes() {
         <Route path="/" element={<Beranda />} />
         <Route path="/kantin" element={<DaftarKantin />} />
         <Route path="/kantin/:id" element={<DetailKantin />} />
+        <Route path="/menu/:id" element={<DetailMenu />} />
         <Route path="/keranjang" element={<Keranjang />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/riwayat-pesanan" element={<RiwayatPesanan />} />

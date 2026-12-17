@@ -305,17 +305,17 @@ export default function PelacakanPesanan() {
             {(order.items || []).map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-4"
+                className="flex items-start justify-between gap-4"
               >
-                <div className="flex min-w-0 items-center gap-3">
+                <div className="flex min-w-0 items-start gap-3">
                   {item.image ? (
                     <img
                       src={item.image}
                       alt={item.name}
-                      className="h-14 w-14 rounded-xl object-cover"
+                      className="h-14 w-14 shrink-0 rounded-xl object-cover"
                     />
                   ) : (
-                    <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-red-50">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-red-50">
                       <ShoppingBag className="text-[#CC0000]" />
                     </div>
                   )}
@@ -327,6 +327,28 @@ export default function PelacakanPesanan() {
                     <p className="mt-1 text-xs text-slate-400">
                       {item.quantity} × {formatPrice(item.price)}
                     </p>
+
+                    {item.customOrder && (
+                      <div className="mt-1 space-y-0.5 text-xs text-slate-500">
+                        {item.customOrder.variant && (
+                          <p>{item.customOrder.variant}</p>
+                        )}
+                        {Array.isArray(item.customOrder.extras) &&
+                          item.customOrder.extras.length > 0 && (
+                            <p>
+                              +{' '}
+                              {item.customOrder.extras
+                                .map((extra) => extra.label)
+                                .join(', ')}
+                            </p>
+                          )}
+                        {item.customOrder.note && (
+                          <p className="italic">
+                            &ldquo;{item.customOrder.note}&rdquo;
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -358,6 +380,15 @@ export default function PelacakanPesanan() {
                 {order.paymentMethod}
               </span>
             </div>
+
+            {order.paymentStatus && (
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500">Status pembayaran</span>
+                <span className="text-right font-semibold text-green-600">
+                  {order.paymentStatus}
+                </span>
+              </div>
+            )}
 
             {order.note && (
               <div className="flex justify-between gap-4">
