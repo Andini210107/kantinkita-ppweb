@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,6 +10,9 @@ import {
   User,
   Phone,
   MessageSquare,
+  QrCode,
+  Banknote,
+  MapPin,
 } from 'lucide-react'
 
 function formatPrice(price) {
@@ -33,7 +36,6 @@ function readCart() {
 }
 
 export default function Checkout() {
-  const navigate = useNavigate()
   const [cart] = useState(readCart)
 
   const [form, setForm] = useState({
@@ -56,6 +58,8 @@ export default function Checkout() {
     (total, item) => total + Number(item.quantity),
     0
   )
+
+  const isQRIS = form.paymentMethod === 'QRIS'
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -99,6 +103,7 @@ export default function Checkout() {
         customerName: form.name.trim(),
         phone: form.phone.trim(),
         paymentMethod: form.paymentMethod,
+        paymentStatus: isQRIS ? 'Sudah Dibayar (Simulasi QRIS)' : 'Bayar di Kantin',
         note: form.note.trim(),
         items: cart,
         totalItems,
@@ -108,9 +113,7 @@ export default function Checkout() {
         createdAt: new Date().toISOString(),
       }
 
-      const orders = Array.isArray(savedOrders)
-        ? savedOrders
-        : []
+      const orders = Array.isArray(savedOrders) ? savedOrders : []
 
       orders.unshift(newOrder)
 
@@ -167,39 +170,60 @@ export default function Checkout() {
           </h1>
 
           <p className="mt-3 text-sm leading-6 text-slate-500">
-            Pesananmu berhasil disimpan. Silakan tunggu konfirmasi dari penjual.
+            Pesananmu berhasil disimpan. Silakan pantau status pesanan sambil menunggu konfirmasi dari penjual.
           </p>
 
-          <div className="mt-6 rounded-xl bg-slate-50 p-4">
-            <p className="text-xs font-semibold text-slate-500">
-              Nomor Pesanan
-            </p>
-            <p className="mt-1 text-lg font-extrabold text-[#CC0000]">
-              {successOrder.id}
-            </p>
-
-            <div className="mt-4 flex justify-between text-sm">
-              <span className="text-slate-500">Total pembayaran</span>
-              <strong className="text-slate-900">
-                {formatPrice(successOrder.totalPayment)}
-              </strong>
+          <div className="mt-6 rounded-xl bg-slate-50 p-4 text-left">
+            <div className="text-center">
+              <p className="text-xs font-semibold text-slate-500">
+                Nomor Pesanan
+              </p>
+              <p className="mt-1 text-lg font-extrabold text-[#CC0000]">
+                {successOrder.id}
+              </p>
             </div>
 
-            <div className="mt-2 flex justify-between text-sm">
-              <span className="text-slate-500">Status</span>
-              <strong className="text-amber-600">
-                {successOrder.status}
-              </strong>
+            <div className="mt-4 space-y-2 border-t border-slate-200 pt-4 text-sm">
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Pembayaran</span>
+                <strong className="text-right text-slate-800">
+                  {successOrder.paymentMethod}
+                </strong>
+              </div>
+
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Total pembayaran</span>
+                <strong className="text-slate-900">
+                  {formatPrice(successOrder.totalPayment)}
+                </strong>
+              </div>
+
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Status</span>
+                <strong className="text-amber-600">
+                  {successOrder.status}
+                </strong>
+              </div>
             </div>
           </div>
 
-          <Link
-            to="/riwayat-pesanan"
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#CC0000] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-red-800"
-          >
-            Lihat Riwayat Pesanan
-            <ArrowRight size={18} />
-          </Link>
+          <div className="mt-6 space-y-3">
+            <Link
+              to={`/pesanan/${successOrder.id}`}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#CC0000] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-red-800"
+            >
+              <MapPin size={18} />
+              Lacak Pesanan
+            </Link>
+
+            <Link
+              to="/riwayat-pesanan"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-bold text-slate-700 transition hover:border-[#CC0000] hover:text-[#CC0000]"
+            >
+              Lihat Riwayat Pesanan
+              <ArrowRight size={18} />
+            </Link>
+          </div>
 
           <Link
             to="/"
@@ -330,37 +354,72 @@ export default function Checkout() {
 
                 <div className="space-y-3">
                   {[
-                    'Tunai - Bayar di Kantin',
-                    'QRIS',
-                  ].map((method) => (
-                    <label
-                      key={method}
-                      className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${
-                        form.paymentMethod === method
-                          ? 'border-[#CC0000] bg-red-50'
-                          : 'border-slate-200 hover:border-red-200'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value={method}
-                        checked={form.paymentMethod === method}
-                        onChange={handleChange}
-                        className="accent-[#CC0000]"
-                      />
+                    {
+                      value: 'Tunai - Bayar di Kantin',
+                      desc: 'Bayar langsung ke penjual saat mengambil pesanan.',
+                      icon: Banknote,
+                    },
+                    {
+                      value: 'QRIS',
+                      desc: 'Scan kode QR menggunakan e-wallet atau m-banking.',
+                      icon: QrCode,
+                    },
+                  ].map((method) => {
+                    const Icon = method.icon
+                    const active = form.paymentMethod === method.value
+                    return (
+                      <label
+                        key={method.value}
+                        className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${
+                          active
+                            ? 'border-[#CC0000] bg-red-50'
+                            : 'border-slate-200 hover:border-red-200'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="paymentMethod"
+                          value={method.value}
+                          checked={active}
+                          onChange={handleChange}
+                          className="accent-[#CC0000]"
+                        />
 
-                      <span className="text-sm font-semibold text-slate-700">
-                        {method}
-                      </span>
-                    </label>
-                  ))}
+                        <Icon
+                          size={20}
+                          className={active ? 'text-[#CC0000]' : 'text-slate-400'}
+                        />
+
+                        <div>
+                          <p className="text-sm font-semibold text-slate-800">
+                            {method.value}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {method.desc}
+                          </p>
+                        </div>
+                      </label>
+                    )
+                  })}
                 </div>
 
-                <p className="mt-4 text-xs leading-5 text-slate-400">
-                    Pilih tunai untuk membayar langsung di kantin atau QRIS untuk pembayaran menggunakan kode QR.
-                    Pembayaran QRIS pada aplikasi ini masih berupa simulasi.
-                </p>
+                {/* Simulasi QRIS */}
+                {isQRIS && (
+                  <div className="mt-4 rounded-2xl border border-dashed border-[#CC0000]/40 bg-red-50/40 p-5 text-center">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#CC0000]">
+                      Simulasi Pembayaran QRIS
+                    </p>
+                    <div className="mx-auto mt-3 flex h-36 w-36 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm">
+                      <QrCode size={104} className="text-slate-800" />
+                    </div>
+                    <p className="mt-3 text-sm font-bold text-slate-900">
+                      Total: {formatPrice(subtotal)}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Pembayaran QRIS pada aplikasi ini masih berupa simulasi. Klik &ldquo;Buat Pesanan&rdquo; setelah selesai.
+                    </p>
+                  </div>
+                )}
               </section>
 
               {/* NOTE */}
@@ -375,7 +434,7 @@ export default function Checkout() {
                       Catatan untuk Penjual
                     </h2>
                     <p className="mt-1 text-xs text-slate-500">
-                      Tambahkan permintaan khusus jika ada.
+                      Tambahkan permintaan khusus untuk keseluruhan pesanan.
                     </p>
                   </div>
                 </div>
@@ -386,7 +445,7 @@ export default function Checkout() {
                   onChange={handleChange}
                   rows={4}
                   maxLength={300}
-                  placeholder="Contoh: Tidak pakai sambal, saus dipisah..."
+                  placeholder="Contoh: Diambil jam 12.15 setelah kelas selesai..."
                   className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#CC0000] focus:ring-2 focus:ring-red-100"
                 />
 
@@ -409,7 +468,7 @@ export default function Checkout() {
                 {totalItems} item dipilih
               </p>
 
-              <div className="mt-5 max-h-72 space-y-4 overflow-y-auto border-b border-slate-100 pb-5">
+              <div className="mt-5 max-h-80 space-y-4 overflow-y-auto border-b border-slate-100 pb-5">
                 {cart.map((item) => (
                   <div
                     key={item.id}
@@ -419,9 +478,31 @@ export default function Checkout() {
                       <p className="text-sm font-bold text-slate-800">
                         {item.name}
                       </p>
-                      <p className="mt-1 text-xs text-slate-400">
+                      <p className="mt-0.5 text-xs text-slate-400">
                         {item.quantity} × {formatPrice(item.price)}
                       </p>
+
+                      {item.customOrder && (
+                        <div className="mt-1 space-y-0.5 text-xs text-slate-500">
+                          {item.customOrder.variant && (
+                            <p>{item.customOrder.variant}</p>
+                          )}
+                          {Array.isArray(item.customOrder.extras) &&
+                            item.customOrder.extras.length > 0 && (
+                              <p>
+                                +{' '}
+                                {item.customOrder.extras
+                                  .map((e) => e.label)
+                                  .join(', ')}
+                              </p>
+                            )}
+                          {item.customOrder.note && (
+                            <p className="italic">
+                              &ldquo;{item.customOrder.note}&rdquo;
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <p className="shrink-0 text-sm font-bold text-slate-800">

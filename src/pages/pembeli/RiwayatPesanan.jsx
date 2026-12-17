@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Star, Package, Clock, CheckCircle2, XCircle } from 'lucide-react'
+import { Star, Package, CheckCircle2 } from 'lucide-react'
 
 const readStorage = (key, fallback) => {
   try {
@@ -39,22 +39,22 @@ export default function RiwayatPesanan() {
     }
   }, [])
 
-  const myOrders = orders.filter((order) => {
-    const orderEmail = order.email || order.customerEmail
-    const orderUserId = order.userId || order.customerId
+  const myOrders = orders
+    .filter((order) => {
+      const orderEmail = order.email || order.customerEmail
+      const orderUserId = order.userId || order.customerId
 
-    if (user.email && orderEmail) {
-      return String(orderEmail).toLowerCase() === String(user.email).toLowerCase()
-    }
+      if (user.email && orderEmail) {
+        return String(orderEmail).toLowerCase() === String(user.email).toLowerCase()
+      }
 
-    if (user.id && orderUserId) {
-      return String(orderUserId) === String(user.id)
-    }
+      if (user.id && orderUserId) {
+        return String(orderUserId) === String(user.id)
+      }
 
-    // Jika data pesanan lama belum menyimpan identitas pembeli,
-    // tetap tampilkan agar riwayat lama tidak hilang.
-    return true
-  })
+      return true
+    })
+    .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
 
   const getReview = (order) =>
     reviews.find((review) => String(review.orderId) === String(order.id))
@@ -167,11 +167,12 @@ export default function RiwayatPesanan() {
         </div>
       ) : (
         <div className="space-y-5">
-          {myOrders.slice().reverse().map((order) => {
+          {myOrders.map((order) => {
             const status = order.status || 'Menunggu Konfirmasi'
             const items = order.items || order.menuItems || []
             const existingReview = getReview(order)
             const isCompleted = status.toLowerCase() === 'selesai'
+            const firstItem = items[0] || {}
 
             return (
               <div
@@ -181,7 +182,7 @@ export default function RiwayatPesanan() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
                   <div>
                     <p className="font-semibold text-gray-900">
-                      {order.canteenName || order.canteen || 'Pesanan Kantin'}
+                      {order.canteenName || order.canteen || firstItem.canteen || 'Pesanan Kantin'}
                     </p>
                     <p className="mt-1 text-xs text-gray-400">
                       #{order.id} · {formatDate(order.createdAt)}
@@ -194,11 +195,27 @@ export default function RiwayatPesanan() {
 
                 <div className="space-y-3 px-5 py-4">
                   {items.map((item, index) => (
-                    <div key={item.id || index} className="flex justify-between gap-3 text-sm">
-                      <span className="text-gray-600">
-                        {item.name || item.menuName || 'Menu'} × {item.quantity || item.qty || 1}
-                      </span>
-                      <span className="font-medium text-gray-800">
+                    <div key={item.id || index} className="flex items-start justify-between gap-3 text-sm">
+                      <div className="min-w-0">
+                        <p className="text-gray-700">
+                          {item.name || item.menuName || 'Menu'} × {item.quantity || item.qty || 1}
+                        </p>
+                        {item.customOrder && (
+                          <div className="mt-0.5 space-y-0.5 text-xs text-gray-400">
+                            {item.customOrder.variant && <p>{item.customOrder.variant}</p>}
+                            {Array.isArray(item.customOrder.extras) &&
+                              item.customOrder.extras.length > 0 && (
+                                <p>
+                                  + {item.customOrder.extras.map((extra) => extra.label).join(', ')}
+                                </p>
+                              )}
+                            {item.customOrder.note && (
+                              <p className="italic">&ldquo;{item.customOrder.note}&rdquo;</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      <span className="shrink-0 font-medium text-gray-800">
                         Rp{formatPrice((item.price || 0) * (item.quantity || item.qty || 1))}
                       </span>
                     </div>
@@ -207,16 +224,24 @@ export default function RiwayatPesanan() {
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-5 py-4">
                   <div>
-                    <p className="text-xs text-gray-500">Total Pembayaran</p>
+                    <p className="text-xs text-gray-500">
+                      Total Pembayaran
+                      {order.paymentMethod ? ` · ${order.paymentMethod}` : ''}
+                    </p>
                     <p className="mt-1 font-bold text-[#CC0000]">
                       Rp{formatPrice(order.totalPayment || order.total || order.totalPrice)}
                     </p>
+                    {order.paymentStatus && (
+                      <p className="mt-0.5 text-xs font-medium text-green-600">
+                        {order.paymentStatus}
+                      </p>
+                    )}
                   </div>
                   <Link
                     to={`/pesanan/${order.id}`}
                     className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
                   >
-                    Lihat Detail
+                    Lacak Pesanan
                   </Link>
                 </div>
 
